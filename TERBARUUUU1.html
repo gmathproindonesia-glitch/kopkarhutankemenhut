@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Pinjaman + Simpanan Khusus</title>
+<style>
+  body { 
+    font-family: Arial, sans-serif; 
+    margin:20px; 
+    background:linear-gradient(135deg,#d7f1ec,#f4fdfc);
+    color:#222;
+  }
+  header { 
+    display:flex; 
+    align-items:center; 
+    gap:15px; 
+    margin-bottom:15px; 
+    background:#2e7d32; 
+    color:white; 
+    padding:12px 18px; 
+    border-radius:10px; 
+    box-shadow:0 2px 6px rgba(0,0,0,0.2);
+  }
+  header img { height:60px; background:white; border-radius:8px; padding:5px; }
+  h1 { font-size:1.5rem; margin:0; }
+  small { font-size:0.9rem; }
+
+  .keterangan { 
+    margin:12px 0; 
+    font-size:14px; 
+    color:#333; 
+    line-height:1.6; 
+    background:#ffffff; 
+    border-left:6px solid #2e7d32; 
+    padding:10px 12px; 
+    border-radius:6px; 
+    box-shadow:0 1px 4px rgba(0,0,0,0.1);
+  }
+
+  label { display:block; margin-top:8px; font-weight:bold; }
+  input { 
+    margin-top:4px; 
+    padding:6px; 
+    border:1px solid #bbb; 
+    border-radius:6px; 
+    width:200px; 
+  }
+
+  table { 
+    border-collapse: collapse; 
+    width: 100%; 
+    margin-top:10px; 
+    font-size:14px; 
+    background:white;
+    border-radius:8px;
+    overflow:hidden;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+  }
+  th, td { border:1px solid #ddd; padding:8px; text-align:right; }
+  th { background:#388e3c; color:white; text-align:center; }
+
+  button { 
+    margin-top:12px; 
+    padding:8px 16px; 
+    border:none; 
+    border-radius:8px; 
+    cursor:pointer; 
+    font-weight:bold; 
+    transition:0.3s; 
+  }
+  button:hover { opacity:0.85; }
+  button:first-of-type { 
+    background:linear-gradient(135deg,#43a047,#2e7d32); 
+    color:white; 
+    margin-right:6px;
+  }
+  button:last-of-type { 
+    background:linear-gradient(135deg,#2196F3,#1565C0); 
+    color:white; 
+  }
+
+  #hasil { 
+    margin-top:15px; 
+    background:white; 
+    padding:15px; 
+    border-radius:10px; 
+    box-shadow:0 2px 6px rgba(0,0,0,0.15);
+  }
+
+  /* Mobile support */
+  @media(max-width:600px){
+    table { font-size:12px; }
+    header { flex-direction:column; align-items:flex-start; text-align:center; }
+    header img { height:50px; }
+    h1 { font-size:1.2rem; }
+    input { width:100%; }
+    #hasil { overflow-x:auto; }
+  }
+</style>
+<!-- jsPDF & html2canvas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<header>
+  <img src="logo-koperasi.png" alt="Logo">
+  <div>
+    <h1>Simulasi Pinjaman Anggota</h1>
+    <small>Koperasi Karyawan Kementrian Kehutanan (KOPKARHUTAN)</small>
+  </div>
+</header>
+
+<div class="keterangan">
+  <p><b>Keterangan:</b><br>
+  Simulasi ini dibuat untuk memberikan gambaran perhitungan pinjaman anggota
+  di Koperasi Karyawan Hutan (KOPKARHUTAN).<br>
+  Perhitungan meliputi pokok pinjaman, jasa pinjaman 0,46% per bulan,
+  dan simpanan khusus sebesar 5% dari pinjaman awal.<br>
+  <i>Catatan: simulasi ini bukan merupakan perjanjian kredit yang mengikat.</i>
+  </p>
+</div>
+
+<label>Pinjaman Awal:
+  <input id="pinjaman" type="number" value="0" placeholder="Masukkan jumlah pinjaman">
+</label>
+<label>Lama (bulan):
+  <input id="bulan" type="number" value="0" placeholder="Masukkan lama bulan">
+</label>
+<br>
+<button onclick="hitung()">Hitung</button>
+<button onclick="cetakPDF()">Cetak PDF</button>
+
+<div id="hasil"></div>
+
+<script>
+function formatRupiah(angka){
+  return "Rp " + angka.toLocaleString('id-ID');
+}
+
+function hitung(){
+  const pinjamanAwal = parseFloat(document.getElementById("pinjaman").value);
+  const bulan = parseInt(document.getElementById("bulan").value);
+
+  if(!pinjamanAwal || pinjamanAwal <= 0 || !bulan || bulan <= 0){
+    alert("Mohon isi Pinjaman Awal dan Lama Bulan dengan benar!");
+    return;
+  }
+
+  const jasaRate = 0.0046; // 0,46%
+  const simpanan = pinjamanAwal * 0.05;
+  const totalPinjaman = pinjamanAwal + simpanan;
+
+  const angsPokok = totalPinjaman / bulan;
+  const jasaBulanan = totalPinjaman * jasaRate;
+  const angsTotal = angsPokok + jasaBulanan;
+
+  let totalPokok = 0, totalJasa = 0, totalAngs = 0;
+
+  let html = `
+    <p><b>Pinjaman Awal:</b> ${formatRupiah(pinjamanAwal)}<br>
+    <b>Simpanan Khusus (5%):</b> ${formatRupiah(simpanan)}<br>
+    <b>Total Pinjaman (dihitung cicilan):</b> ${formatRupiah(totalPinjaman)}<br>
+    <b>Jasa / bulan:</b> ${formatRupiah(jasaBulanan)}</p>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>Bulan</th><th>Angsuran Pokok</th><th>Jasa</th><th>Total Angsuran</th><th>Sisa Pinjaman</th></tr>
+  `;
+  let sisa = totalPinjaman;
+  for(let i=1;i<=bulan;i++){
+    sisa -= angsPokok;
+    totalPokok += angsPokok;
+    totalJasa += jasaBulanan;
+    totalAngs += angsTotal;
+    html += `<tr>
+      <td style="text-align:center">${i}</td>
+      <td>${formatRupiah(angsPokok)}</td>
+      <td>${formatRupiah(jasaBulanan)}</td>
+      <td>${formatRupiah(angsTotal)}</td>
+      <td>${formatRupiah(sisa > 0 ? sisa : 0)}</td>
+    </tr>`;
+  }
+
+  html += `<tr style="font-weight:bold; background:#e8f5e9">
+    <td style="text-align:center">Total</td>
+    <td>${formatRupiah(totalPokok)}</td>
+    <td>${formatRupiah(totalJasa)}</td>
+    <td>${formatRupiah(totalAngs)}</td>
+    <td>-</td>
+  </tr>`;
+
+  html += "</table></div>";
+  document.getElementById("hasil").innerHTML = html;
+}
+
+function cetakPDF() {
+  const printContent = document.getElementById("hasil").innerHTML;
+  const windowPrint = window.open('', '', 'width=800,height=600');
+  windowPrint.document.write(`
+    <html>
+      <head>
+        <title>Simulasi Pinjaman Kopkarhutan</title>
+        <style>
+          body { font-family: Arial, sans-serif; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+          h1 { text-align: center; }
+        </style>
+      </head>
+      <body>
+        <h1>Simulasi Pinjaman Kopkarhutan</h1>
+        ${printContent}
+      </body>
+    </html>
+  `);
+  windowPrint.document.close();
+  windowPrint.print();
+}
+</script>
+</body>
+</html>
